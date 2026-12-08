@@ -1,0 +1,69 @@
+# qa-cego.yml — configuração de uma rodada de teste às cegas.
+# Fica na pasta da rodada. O orquestrador lê; o testador NÃO precisa ler (tudo que ele precisa vai no roteiro).
+# Nada de senha, token ou chave aqui: segredos ficam em variável de ambiente ou em logins.txt (chmod 600).
+
+produto: "Sistema de gestão de clínicas"          # descrição leiga, vai para o roteiro
+dono: fulano                                       # nome do TODO-<dono>.md
+pasta: ~/<produto>-teste-cego                  # pasta da rodada (evidências, relatórios, roteiros)
+rodada: 20
+
+driver: web                                        # web | ios | android | cli | desktop | api
+alvo:
+  # driver web
+  url: https://teste-cego-<produto>.<dominio>
+  # driver ios/android
+  # app: com.exemplo.app                         # bundle id / pacote
+  # plataforma: ios
+  # host_id: <de device_list>
+  # device_id: <de device_list>
+  # driver cli
+  # comando: minhacli
+  # instalacao: "pipx install ./dist/minhacli-1.2.0-py3-none-any.whl"
+  # doc_publica: https://exemplo.test/docs
+  # driver api
+  # base_url: https://sandbox.exemplo.test
+  # doc_publica: https://exemplo.test/api
+
+proibidos:                                         # vão para o roteiro e para --allowed-domains quando der
+  - https://<produto>.<dominio>                    # ambiente da equipe
+  - https://app.<produto>.com.br                   # produção
+
+ambiente:
+  stack: <nome do compose/serviço isolado>
+  reconstruir: "docker compose -f <pasta>/stack/compose.yml up -d --build"
+  backup: "pg_dump -Fc <banco> > <pasta>/backup-$(date +%F-%H%M).dump"
+  banco_esperado: <nome_do_banco_de_teste>
+  prova:                                           # comandos que provam o apontamento, saída vai para o relatório
+    - "psql ... -c 'select current_database()'"
+    - "psql ... -c 'select version_num from alembic_version'"
+    - "git -C <repo> rev-parse --short HEAD"
+  compartilhado_com_equipe:                        # mexer só depois de ver quem usa
+    - Caddyfile
+  fuso: America/Sao_Paulo
+
+apoio:                                             # todos opcionais; apague o que o produto não precisa
+  caixa: bin/caixa                                 # caixa de e-mail simulada
+  liberacao: bin/avisar-implantacao                # ação manual da equipe
+  link_inicio: LINK.txt                            # link de começo (pode ser de uso único)
+  semente: "<comando que semeia o que não tem tela>"
+  ja_preparado_nao_e_achado:
+    - "convênios Unimed, Bradesco Saúde e Amil cadastrados (não há tela para isso)"
+
+personas:                                          # papéis do produto; corte e acrescente
+  - dona não técnica
+  - administradora
+  - recepção
+  - profissional 1
+  - profissional 2
+  - financeiro
+  - comercial
+  - somente leitura
+  - pessoa desativada
+
+escopo:                                            # situações em linguagem de usuário; vazio = exploração ampla
+  - "Agendar paciente de convênio e particular ajustando o valor antes de confirmar"
+  - "A consulta terminou antes da hora e a recepção quer encaixar outra pessoa no tempo que sobrou"  # só se existir no design (ver A-03)
+
+rastreabilidade:
+  regra: "CLAUDE.md do projeto"                    # onde está a convenção de issues
+  repo_issues: <org>/<repo>
